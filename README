@@ -1,0 +1,16 @@
+the program j.c reads in a jpeg file
+and prints it out as an ascii PGM file.
+
+The shell script ffax describes the algorithm
+but the tools to implement it have bit rotten and
+no longer support the necessary operations.
+
+Basically, we read an image, blur the image, offset the
+blurred image by a pixel value, then compare the original
+image against the offset blurred image, outputting black or
+white appropriately.  This is a 2d baseline tracker with
+a comparator.  
+
+The algorithm does a great job of ignoring brightness shifts
+across the page and works well for converting hand drawings
+or photos into line work.
