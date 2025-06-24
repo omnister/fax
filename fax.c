@@ -3,15 +3,17 @@
 // and creates a crisp line drawing.  Blurs the image, offsets the blurred image and then compares
 // to the original to find high frequency marks. Then optionally blurs the output to smooth the result
 
+// built on the example program
 // memdjpeg - A super simple example of how to decode a jpeg in memory
 // Kenneth Finnegan, 2012
 // blog.thelifeofkenneth.com
 //
 // After installing jpeglib, compile with:
-// cc memdjpeg.c -ljpeg -o memdjpeg
+// cc fax.c -ljpeg -o fax
 //
 // Run with:
-// ./memdjpeg filename.jpg
+// ./fax <filename>.jpg
+// will produce a <filename>.pgm as an output file
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -341,8 +343,8 @@ unsigned char look(unsigned char *buffer, int x, int y, int maxw, int maxh)
     return (buffer[y * maxw + x]);
 }
 
-// fast blur using accumulator method to implement a boxcar
-// blur y direction and then x direction independently
+// fast blur using accumulator method to implement a boxcar blur y
+// direction and then x direction independently
 
 void fblur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height, int radius)
 {
@@ -385,6 +387,8 @@ void fblur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int
     free(tmp_buffer);
 }
 
+// a slow blur using an explicit boxcar
+
 void xblur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height, int radius)
 {
     int x, y, v;
@@ -402,6 +406,8 @@ void xblur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int
 	}
     }
 }
+
+// a slow blur using a 2x2 binomial stencil
 
 void blur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height)
 {
