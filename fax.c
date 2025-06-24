@@ -18,13 +18,17 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <string.h>
 
 #include <jpeglib.h>
+#define MAXFILE 256	// maximum output file size string
 
 char *progname=NULL;
 int radius=10;
 int offset=10;
 int sradius=1;
+int verbose=0;
+char outfile[MAXFILE+10];
 
 void xblur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height, int radius);
 void blur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height);
@@ -37,14 +41,16 @@ void usage(void) {
     fprintf(stderr, "\t-b<blur_radius>;  (default \"%d\")\n", radius);
     fprintf(stderr, "\t-o<offset>;  (default \"%d\")\n", offset);
     fprintf(stderr, "\t-s<smooth_radius>; output smoothing (default \"%d\")\n", sradius);
+    fprintf(stderr, "\t-v; verbose output, output blur and input pgm files(default \"%d\")\n", verbose);
 }
 
-// fax - b < blur_radius > -o < offset > -s(smoothing) foo.jpg;
+// fax - b < blur_radius > -o < offset > -s(smoothing) -v foo.jpg;
 
 int main(int argc, char *argv[])
 {
     int rc, i, j;
     int debug=0;
+    char *cp;
 
     progname=argv[0];
 
@@ -64,7 +70,7 @@ int main(int argc, char *argv[])
 
     int opt;
 
-     while ((opt=getopt(argc, argv, "b:o:s:")) != -1) {
+     while ((opt=getopt(argc, argv, "b:o:s:v")) != -1) {
         switch (opt) {
         case 'b': 
             radius=atoi(optarg);
@@ -75,6 +81,9 @@ int main(int argc, char *argv[])
         case 's':
             sradius=atoi(optarg);
             break;
+        case 'v':
+            verbose++;
+            break;
 	default:
 	    usage();
 	    exit(1);
@@ -82,7 +91,7 @@ int main(int argc, char *argv[])
     }
 
     if (optind >= argc) {
-	fprintf(stderr, "Expected argument after options\n");
+	usage();
         exit(EXIT_FAILURE);
     }
 
@@ -95,8 +104,22 @@ int main(int argc, char *argv[])
 	fprintf(stderr, "FAILED to stat source jpg\n");
 	exit(EXIT_FAILURE);
     }
+
+    strncpy(outfile, argv[optind],MAXFILE);
+
+    // strip jpg, jpeg from input file name
+    if ((cp = strstr(outfile, ".jpg")) != NULL) {
+        *cp = '\0';
+    }
+    if ((cp = strstr(outfile, ".jpeg")) != NULL) {
+        *cp = '\0';
+    }
+
+    strncat(outfile, ".pgm", MAXFILE);
+
     jpg_size = file_info.st_size;
     jpg_buffer = (unsigned char *) malloc(jpg_size + 100);
+
 
     int fd = open(argv[optind], O_RDONLY);
     i = 0;
@@ -244,11 +267,13 @@ int main(int argc, char *argv[])
 
     // write it out
 
-    fd = open("output.pgm", O_CREAT | O_WRONLY, 0666);
-    rc = sprintf(buf, "P5 %d %d 255\n", width, height);
-    write(fd, buf, rc);		// Write the PPM image header before data
-    write(fd, pgm_buffer, pgm_size);	// Write out all RGB pixel data
-    close(fd);
+    if (verbose) {
+	fd = open("input.pgm", O_CREAT | O_WRONLY, 0666);
+	rc = sprintf(buf, "P5 %d %d 255\n", width, height);
+	write(fd, buf, rc);		// Write the PPM image header before data
+	write(fd, pgm_buffer, pgm_size);	// Write out all RGB pixel data
+	close(fd);
+    }
 
     fblur(pgm_buffer, blur_buffer, width, height, radius);
 
@@ -267,11 +292,13 @@ int main(int argc, char *argv[])
 	}
     }
 
-    fd = open("blur.pgm", O_CREAT | O_WRONLY, 0666);
-    rc = sprintf(buf, "P5 %d %d 255\n", width, height);
-    write(fd, buf, rc);		// Write the PPM image header before data
-    write(fd, blur_buffer, pgm_size);	// Write out all RGB pixel data
-    close(fd);
+    if (verbose) {
+	fd = open("blur.pgm", O_CREAT | O_WRONLY, 0666);
+	rc = sprintf(buf, "P5 %d %d 255\n", width, height);
+	write(fd, buf, rc);		// Write the PPM image header before data
+	write(fd, blur_buffer, pgm_size);	// Write out all RGB pixel data
+	close(fd);
+    }
 
     for (j = 0; j < height; j++) {
 	for (i = 0; i < width; i++) {
@@ -289,7 +316,7 @@ int main(int argc, char *argv[])
     // post process with a very slight blur to smooth the lines
     xblur(out_buffer, blur_buffer, width, height,sradius);
 
-    fd = open("out.pgm", O_CREAT | O_WRONLY, 0666);
+    fd = open(outfile, O_CREAT | O_WRONLY, 0666);
     rc = sprintf(buf, "P5 %d %d 255\n", width, height);
     write(fd, buf, rc);		// Write the PPM image header before data
     write(fd, blur_buffer, pgm_size);	// Write out all RGB pixel data
