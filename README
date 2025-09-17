@@ -1,16 +1,14 @@
-the program j.c reads in a jpeg file
-and prints it out as an ascii PGM file.
+the program fax.c reads in a jpeg color photo of line drawing and prints
+it out as a full contrast black and white drawing. 
 
-The shell script ffax describes the algorithm
-but the tools to implement it have bit rotten and
-no longer support the necessary operations.
+The program reads an image <file>.jpg, blurs it with a fax X,Y boxcar
+convolution, offsets the blurred image by a constant pixel value to
+product a clipping threshold, then compares the original image against
+the threshold, outputting black or white appropriately.  The output is
+written to <file>.pgm
 
-Basically, we read an image, blur the image, offset the
-blurred image by a pixel value, then compare the original
-image against the offset blurred image, outputting black or
-white appropriately.  This is a 2d baseline tracker with
-a comparator.  
+This procedure is a 2d baseline tracker with a comparator. 
 
-The algorithm does a great job of ignoring brightness shifts
-across the page and works well for converting hand drawings
-or photos into line work.
+The algorithm does a great job of ignoring shadows and lighting
+irreguluarities, paper wrinkles, stains and smudges and works well for
+converting hand drawings or photos into line work. 

@@ -4,14 +4,14 @@
 // to the original to find high frequency marks. Then optionally blurs the output to smooth the result
 
 // memdjpeg - A super simple example of how to decode a jpeg in memory
-// Kenneth Finnegan, 2012
-// blog.thelifeofkenneth.com
+// Kenneth Finnegan, 2012, blog.thelifeofkenneth.com
 //
 // After installing jpeglib, compile with:
 // cc memdjpeg.c -ljpeg -o memdjpeg
 //
 // Run with:
-// ./memdjpeg filename.jpg
+// ./fax filename.jpg 
+// produces filename.pgm
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -23,12 +23,23 @@
 #include <jpeglib.h>
 #define MAXFILE 256	// maximum output file size string
 
+#define PBMASCII	"P1"	// b&w bit map in ascii
+#define PBMRAW		"P4"	// binary format
+#define PGMASCII	"P2"	// grey scale image in ascii
+#define PGMRAW		"P5"	// binary format
+#define PPMASCII	"P3"	// color image in ascii
+#define PPMRAW		"P6"	// binary format
+
+
 char *progname=NULL;
 int radius=10;
 int offset=10;
 int sradius=1;
 int verbose=0;
+int dogif=0;
 char outfile[MAXFILE+10];
+char giffile[MAXFILE+10];
+char cmd[3*MAXFILE];
 
 void xblur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height, int radius);
 void blur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height);
@@ -42,6 +53,7 @@ void usage(void) {
     fprintf(stderr, "dynamic threshold.  The results are very resistant to paper wrinkles,\n");
     fprintf(stderr, "stains, shadows and  uneven lighting.\n");
     fprintf(stderr, "\t-b<blur_radius>;  (default \"%d\")\n", radius);
+    fprintf(stderr, "\t-g; create gif file using pamtogif utility (default \"%d\")\n", dogif);
     fprintf(stderr, "\t-o<offset>;  (default \"%d\")\n", offset);
     fprintf(stderr, "\t-s<smooth_radius>; output smoothing (default \"%d\")\n", sradius);
     fprintf(stderr, "\t-v; verbose output, output blur and input pgm files(default \"%d\")\n", verbose);
@@ -73,10 +85,13 @@ int main(int argc, char *argv[])
 
     int opt;
 
-     while ((opt=getopt(argc, argv, "b:o:s:v")) != -1) {
+     while ((opt=getopt(argc, argv, "b:go:s:v")) != -1) {
         switch (opt) {
         case 'b': 
             radius=atoi(optarg);
+            break;
+        case 'g': 
+	    dogif++;
             break;
         case 'o': 
             offset=atoi(optarg);
@@ -100,15 +115,14 @@ int main(int argc, char *argv[])
 
     // Load the jpeg data from a file into a memory buffer for 
     // the purpose of this demonstration.
-    // Normally, if it's a file, you'd use jpeg_stdio_src, but just
-    // imagine that this was instead being downloaded from the Internet
-    // or otherwise not coming from disk
     if (stat(argv[optind], &file_info)) {
 	fprintf(stderr, "FAILED to stat source jpg\n");
 	exit(EXIT_FAILURE);
     }
 
     strncpy(outfile, argv[optind],MAXFILE);
+    // printf("optind: %s\n", argv[optind]);
+    // printf("outfile: %s\n", outfile);
 
     // strip jpg, jpeg from input file name
     if ((cp = strstr(outfile, ".jpg")) != NULL) {
@@ -118,7 +132,13 @@ int main(int argc, char *argv[])
         *cp = '\0';
     }
 
+    strncpy(giffile, outfile,MAXFILE);
+
     strncat(outfile, ".pgm", MAXFILE);
+    strncat(giffile, ".gif", MAXFILE);
+
+    // printf("outfile: %s\n", outfile);
+    // printf("giffile: %s\n", giffile);
 
     jpg_size = file_info.st_size;
     jpg_buffer = (unsigned char *) malloc(jpg_size + 100);
@@ -272,7 +292,7 @@ int main(int argc, char *argv[])
 
     if (verbose) {
 	fd = open("input.pgm", O_CREAT | O_WRONLY, 0666);
-	rc = sprintf(buf, "P5 %d %d 255\n", width, height);
+	rc = sprintf(buf, "%s %d %d 255\n", PGMRAW, width, height);
 	write(fd, buf, rc);		// Write the PPM image header before data
 	write(fd, pgm_buffer, pgm_size);	// Write out all RGB pixel data
 	close(fd);
@@ -328,6 +348,12 @@ int main(int argc, char *argv[])
     free(pgm_buffer);
     free(blur_buffer);
     free(out_buffer);
+
+    if (dogif) {
+	sprintf(cmd, "pamtogif %s > %s; /bin/rm %s\n", outfile, giffile, outfile);
+	system(cmd);
+    }
+
 
     return EXIT_SUCCESS;
 }
