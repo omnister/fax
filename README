@@ -7,6 +7,9 @@ product a clipping threshold, then compares the original image against
 the threshold, outputting black or white appropriately.  The output is
 written to <file>.pgm
 
+If given the -g option, <file>.pgm is converted to <file>.gif using the
+pamtogif utility.
+
 This procedure is a 2d baseline tracker with a comparator. 
 
 The algorithm does a great job of ignoring shadows and lighting
