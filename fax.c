@@ -39,7 +39,7 @@ int verbose=0;
 int dogif=0;
 char outfile[MAXFILE+10];
 char giffile[MAXFILE+10];
-char cmd[3*MAXFILE];
+char cmd[4*MAXFILE];
 
 void xblur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height, int radius);
 void blur(unsigned char *pgm_buffer, unsigned char *blur_buffer, int width, int height);
@@ -358,6 +358,7 @@ int main(int argc, char *argv[])
     return EXIT_SUCCESS;
 }
 
+// look up an x,y pixel in the buffer handling edge effects
 unsigned char look(unsigned char *buffer, int x, int y, int maxw, int maxh)
 {
 
