@@ -15,11 +15,11 @@ written to <file>.pgm
 
 For example, here is a scanned image on brown-ish paper with poor illumination.
 
-!(original)(draws.jpg)
+!(original)(images/draws.jpg)
 
 And here it is after running it through fax:
 
-!(cleaned up)(draws.gif)
+!(cleaned up)(images/draws.gif)
 
 If given the -g option, <file>.pgm is converted to <file>.gif using the
 pamtogif utility.
