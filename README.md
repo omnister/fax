@@ -13,6 +13,14 @@ product a clipping threshold, and then compares the original image against
 the threshold, outputting black or white appropriately.  The output is
 written to <file>.pgm
 
+For example, here is a scanned image on brown-ish paper with poor illumination.
+
+!(original)(draws.jpg)
+
+And here it is after running it through fax:
+
+!(cleaned up)(draws.gif)
+
 If given the -g option, <file>.pgm is converted to <file>.gif using the
 pamtogif utility.
 
